@@ -10,6 +10,8 @@
 - 三轴脉冲原始窗 `weight_windows`，字段为 `gauge`（秤架）、`probes`（载荷／风振／底座）、`rain_mm`（原始雨量 mm）、`protected`（手工保留）、`state`（数据状态）。模型约束位于 `backend/domain/weight_windows_model.py`，规则位于 `weight_windows_service.py`。
 - 鸟落脉冲复核 `artifact_flags`，字段为 `window_code`（嫌疑窗）、`score`（独立成分残差）、`limit_value`（分位阈值）、`action`（复核动作）、`token`（分析号）。模型约束位于 `backend/domain/artifact_flags_model.py`，规则位于 `artifact_flags_service.py`。
 - 有效雨列签发 `rain_series`，字段为 `gauge`（秤架）、`flag`（复核签条）、`total`（有效累积 mm）、`n_windows`（签发时窗数）、`omitted`（排除时窗数）。模型约束位于 `backend/domain/rain_series_model.py`，规则位于 `rain_series_service.py`。
+- 窗判分 `window_scores`，字段为 `window_code`（观测窗）、`score`（已出分数）、`scored_at`（判分时间）。复核签认脉冲时同步落分；模型位于 `backend/domain/window_scores_model.py`，规则位于 `window_scores_service.py`。
+- 抽查单 `sampling_sheets` / 抽查窗 `sampling_items`，字段为 `gauge`（秤架）、`shift`（班次）、`window_code`（抽中窗）、`bucket`（top／random）、`state`（待领／已领／已交）、`claimed_by`（领单人）、`bird_drop`（有无鸟落）。模型位于 `backend/domain/sampling_sheets_model.py`，规则位于 `sampling_sheets_service.py`。
 
 团队为模拟的7 人学校气象社，负责检查屋顶雨量秤读数。
 
@@ -55,8 +57,12 @@ Compose 运行 Nginx、Python FastAPI、独立 Redis 消费进程、SQL 数据�
 | 三轴脉冲原始窗 | `/weight_windows` /weight_windows/note-window，/weight_windows/protect-window | `frontend/src/pages/weight_windows.js` |
 | 鸟落脉冲复核 | `/artifact_flags` /artifact_flags/decompose，/artifact_flags/classify-pulse | `frontend/src/pages/artifact_flags.js` |
 | 有效雨列签发 | `/rain_series` /rain_series/publish-rain | `frontend/src/pages/rain_series.js` |
+| 窗判分 | `/window_scores` /window_scores/score-window | — |
+| 雨量窗抽查工作台 | `/sampling_sheets` /sampling_sheets/open，/sampling_sheets/claim，/sampling_sheets/record-bird-drop，/sampling_sheets/handover | `frontend/src/pages/sampling_sheets.js` |
 
-SQL 实体与约束在 `backend/domain` 下维护。前端使用原生 ES modules。核心算子为 FastICA + 分位残差。标准化三路基线后用 FastICA 分解，取分量最大绝对值。末 12 条保留作 0.95 判别门槛。
+SQL 实体与约束在 `backend/domain` 下维护。前端使用原生 ES modules。抽查规则：每秤每班一张十窗单，取未入过单且已出分窗中六个最高分，再从余下随机抽四窗；不足十窗不开单，重试返回原单。同窗只派一人，交班收回未交卷窗供接班人领取，原领单人补交按退回处理。
+
+核心算子为 FastICA + 分位残差。标准化三路基线后用 FastICA 分解，取分量最大绝对值。末 12 条保留作 0.95 判别门槛。
 
 设备读数为模拟信号。没有气象站外部传感器连接。
 

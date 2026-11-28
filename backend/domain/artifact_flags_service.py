@@ -6,6 +6,7 @@ from domain.roof_gauges_model import roof_gauges
 from domain.weight_windows_model import weight_windows
 from domain.artifact_flags_model import artifact_flags
 from domain.rain_series_model import rain_series
+from domain.window_scores_service import record_score
 
 
 def decompose(conn, user, data):
@@ -28,4 +29,5 @@ def classify_pulse(conn, user, data):
     row=insert(conn,artifact_flags,code=data.code,window_code=target['code'],score=metrics['score'],
         limit_value=metrics['cutoff'],action=data.action,token=data.token)
     update(conn,weight_windows,target['code'],state='脉冲排除' if data.action=='排除' else '人工保留')
+    record_score(conn,target['code'],metrics['score'])
     return row

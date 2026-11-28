@@ -1,7 +1,12 @@
+from datetime import datetime, timezone
+
 from domain.roof_gauges_model import roof_gauges
 from domain.weight_windows_model import weight_windows
 from domain.artifact_flags_model import artifact_flags
 from domain.rain_series_model import rain_series
+from domain.window_scores_model import window_scores
+
+SCORES = [(f'W-{i:02d}', round(0.05 * i + 0.37, 4)) for i in range(48)]
 
 FIXTURES = [
     (roof_gauges, [{'code': 'G-SCI', 'building': '科教楼东', 'tared': True, 'window': '11-24 14:30'},
@@ -300,6 +305,9 @@ FIXTURES = [
   'limit_value': 3.1,
   'action': '保留',
   'token': 'pulse-seed'}]),
+    (window_scores, [{'code': f'SC-{code}', 'window_code': code, 'score': score,
+                      'scored_at': datetime(2026, 11, 24, 6, 30, tzinfo=timezone.utc)}
+                     for code, score in SCORES]),
     (rain_series, [{'code': 'RAIN-0',
   'gauge': 'G-SCI',
   'flag': 'PULSE-0',
